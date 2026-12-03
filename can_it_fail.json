@@ -1,0 +1,50 @@
+{
+  "checks": [
+    {
+      "name": "claim audit",
+      "cmd": [
+        "python3",
+        "claim_audit.py",
+        "{case}"
+      ],
+      "good": [
+        "cases/honest.txt"
+      ],
+      "bad": [
+        "cases/boastful.txt"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "rulebook check",
+      "cmd": [
+        "python3",
+        "rulebook.py",
+        "check",
+        "{case}"
+      ],
+      "good": [
+        "cases/rules_full.md"
+      ],
+      "bad": [
+        "cases/rules_gutted.md"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "walk audit",
+      "cmd": [
+        "python3",
+        "walk_audit.py",
+        "{case}"
+      ],
+      "good": [
+        "cases/walk_clean.jsonl"
+      ],
+      "bad": [
+        "cases/walk_stuck.jsonl"
+      ],
+      "timeout": 30
+    }
+  ]
+}

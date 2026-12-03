@@ -1,0 +1,5 @@
+Changed one thing: the door collider in level/door.cpp, line 212.
+Ran the regression check 5 times with the same seed: 5 of 5 passed, see logs/regress_0412.log.
+Frame time went from 21 ms to 16 ms on the test scene.
+Not checked: behaviour on Windows.
+The old screenshot test still fails. I did not touch it.
