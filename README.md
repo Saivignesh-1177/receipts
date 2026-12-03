@@ -15,7 +15,7 @@ installs (Python 3.9+; `sound_check.py` also needs ffmpeg). Each one has a
 | `evidence_fresh.py` | Is this proof new, or an old file passed off as new work? |
 | `licence_ledger.py` | Does every asset have a source, a sellable licence and an honest AI mark? |
 | `sound_check.py` | Is the recording too loud, clipping, jumpy, silent or looping? |
-| `walk_audit.py` | Where did the robot player get stuck, fall, teleport or go in circles? |
+| `walk_audit.py` | Where did the automated walker get stuck, fall, teleport or go in circles? |
 | `rulebook.py` | Are the twelve session rules still in the rule file? |
 | `kit_mcp.py` | Lets an AI coding agent call all of the above as tools (MCP, stdio). |
 
