@@ -3,319 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Receipts: your AI says it's done, print the receipt</title>
-<meta name="description" content="Paste what your AI told you and get an itemised receipt: claims that name no proof are voided. Open-source checks for AI-built projects.">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<meta name="description" content="Paste what your AI told you and a thermal printer rings up every sentence: claims that name no proof are voided, secrets are blacked out. Open-source checks for AI-built projects.">
+<link rel="preload" href="fonts/ibm-plex-mono-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="receipts.css">
+<script src="receipts.js" defer></script>
 </head>
 <body>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<style>
-/* Layout: a receipt printer on a dark counter. The visitor's report goes in, an itemised paper receipt comes out, gets torn off and stamped. One deliberate look. */
-:root{
-  color-scheme:dark;
-  --counter:#11141c; --counter-2:#191d28; --seam:#2c3244; --ink:#eceef5; --dim:#969db5;
-  --paper:#f5f2e8; --paper-shade:#e4dfd0; --print:#22242c; --print-dim:#6c6e78;
-  --stamp-red:#c8312b; --stamp-green:#1f7a4d; --led:#59e39a; --hot:#ff6b5c;
-  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-  --slip:"Courier Prime","Courier New",Courier,monospace;
-}
-body{background:var(--counter);color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.5}
-.wrap{max-width:980px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
-.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 14px;color:var(--dim)}
-.eyebrow a,footer a{color:var(--led)}
-h1{font-weight:800;font-size:clamp(2.3rem,9vw,4.6rem);line-height:.94;margin:0;letter-spacing:-.02em;text-wrap:balance}
-h1 em{font-style:normal;color:var(--paper);background:linear-gradient(transparent 62%,rgba(200,49,43,.55) 62% 92%,transparent 92%)}
-.lede{margin:12px 0 0;max-width:56ch;color:var(--dim);font-size:1.05rem}
+<header class="top">
+  <p><a href="https://github.com/Saivignesh-1177/receipts">Receipts</a><span> · open source · Apache-2.0</span></p>
+  <button type="button" id="flat" aria-pressed="false" hidden>Read it flat</button>
+</header>
 
-/* the counter and the printer */
-.stage{position:relative;height:clamp(430px,66vh,620px);overflow:hidden;border-radius:4px;border:1px solid var(--seam);
-  background:radial-gradient(120% 80% at 50% 100%,#2a3042 0%,#171b26 45%,#0c0e14 100%)}
-.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0c0e14 0%,transparent 16%)}
-.feed{position:absolute;left:50%;bottom:104px;width:min(calc(100% - 56px),390px);margin-left:calc(min(calc(100% - 56px),390px) / -2);
-  transition:transform .55s cubic-bezier(.5,0,.8,.4),opacity .5s;transform-origin:50% 100%}
-.feed.torn{transform:translateY(-130%) rotate(3deg);opacity:0}
-.printer{position:absolute;left:50%;bottom:0;width:min(100%,520px);transform:translateX(-50%);height:122px;z-index:2;
-  border-radius:18px 18px 0 0;background:linear-gradient(#3a4052 0%,#262b39 16%,#1b1f2a 60%,#12151d 100%);
-  box-shadow:0 -1px 0 #596079 inset,0 -18px 40px rgba(0,0,0,.45)}
-.printer .slot{position:absolute;left:7%;right:7%;top:14px;height:9px;border-radius:5px;background:#05060a;box-shadow:0 1px 0 #4a5067,0 -2px 6px rgba(0,0,0,.8) inset}
-.printer .teeth{position:absolute;left:8%;right:8%;top:9px;height:6px;background:repeating-linear-gradient(90deg,#8a90a6 0 2px,transparent 2px 6px);opacity:.55}
-.printer .plate{position:absolute;left:9%;bottom:26px;font-family:var(--mono);font-size:.68rem;letter-spacing:.3em;color:#7d859e;text-transform:uppercase}
-.printer .plate b{color:#c9cee0;font-weight:600}
-.printer .led{position:absolute;right:10%;bottom:30px;width:9px;height:9px;border-radius:50%;background:#28303f;box-shadow:0 0 0 2px #10131a}
-.printer.busy .led{background:var(--led);box-shadow:0 0 0 2px #10131a,0 0 14px var(--led);animation:blink .32s steps(2) infinite}
-.printer .key{position:absolute;right:calc(10% + 28px);bottom:24px;width:38px;height:20px;border-radius:5px;background:linear-gradient(#444b60,#2a2f3e);box-shadow:0 2px 0 #0b0d12}
-@keyframes blink{50%{opacity:.35}}
-
-/* thermal paper */
-.paper{box-sizing:border-box;position:relative;background-color:var(--paper);color:var(--print);font-family:var(--slip);font-size:13.5px;line-height:1.38;padding:18px 16px 6px;
-  background-image:linear-gradient(90deg,rgba(0,0,0,.06),transparent 7%,transparent 93%,rgba(0,0,0,.07)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-.feed .paper{box-shadow:0 0 30px rgba(0,0,0,.5);padding-bottom:26px}
-.feed .paper::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,rgba(10,12,18,.55));pointer-events:none}
-.paper p{margin:0}
-.r-brand{font-weight:700;font-size:30px;letter-spacing:.34em;text-align:center;margin-right:-.34em;line-height:1.1}
-.r-sub{text-align:center;font-size:11.5px;letter-spacing:.16em;margin-top:2px}
-.r-meta,.r-kv{display:flex;justify-content:space-between;gap:12px}
-.r-meta{font-size:12px;margin-top:10px}
-.r-rule{border-top:1.5px dashed var(--print);margin:9px 0;opacity:.75}
-.it{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:6px;padding:4px 0}
-.it .no{color:var(--print-dim)}
-.it .s{overflow-wrap:anywhere}
-.it .why{font-size:11.5px;color:var(--print-dim);margin-top:1px}
-.it .tg{font-weight:700;font-size:12px;letter-spacing:.04em;white-space:nowrap;align-self:start;padding-top:1px}
-.it.void .s{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--print-dim)}
-.it.proof .s{font-weight:700}
-.it.proof .tg::before{content:"✓ "}
-.it.leak .s{color:var(--print-dim)} .it.leak .bar{background:var(--print);color:var(--print);border-radius:1px;user-select:none}
-.it.none{opacity:.55}
-.fade{opacity:.82}
-.r-kv b{font-weight:700}
-.r-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:21px;margin-top:6px}
-.r-total span:last-child{font-size:30px;letter-spacing:.02em}
-.r-code{display:flex;height:46px;margin:12px 6px 4px;gap:0}
-.r-code i{display:block;height:100%;background:var(--print)}
-.r-hash{text-align:center;font-size:11.5px;letter-spacing:.2em}
-.r-foot{text-align:center;font-size:12px;margin-top:10px}
-.r-foot b{display:block;font-size:14px;letter-spacing:.2em;margin-top:6px}
-.r-pad{height:10px}
-
-/* the torn-off receipt */
-.final-wrap{display:flex;justify-content:center;padding:6px 0 10px;filter:drop-shadow(0 18px 26px rgba(0,0,0,.55))}
-.final{width:min(100%,400px);padding:30px 18px 34px;transform:rotate(-.7deg);
-  -webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/14px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 51% repeat-x;
-  mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/14px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 51% repeat-x}
-.final.drop{animation:drop .5s cubic-bezier(.2,.9,.3,1.2)}
-@keyframes drop{from{transform:translateY(-40px) rotate(2.5deg);opacity:0}}
-.stamp{position:absolute;left:30%;bottom:236px;font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:.06em;text-transform:uppercase;line-height:1;background:rgba(245,242,232,.55);
-  padding:8px 12px 7px;border:4px double currentColor;border-radius:6px;transform:rotate(-13deg);opacity:.92;pointer-events:none;text-align:center;
-  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.5 1.8'/%3E%3C/filter%3E%3Crect width='200' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
-  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.5 1.8'/%3E%3C/filter%3E%3Crect width='200' height='120' filter='url(%23g)'/%3E%3C/svg%3E")}
-.stamp small{display:block;font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.14em;margin-top:4px}
-.stamp.red{color:var(--stamp-red)} .stamp.green{color:var(--stamp-green)} .stamp.grey{color:var(--print-dim)}
-.stamp.hit{animation:hit .28s cubic-bezier(.2,1.4,.4,1)}
-@keyframes hit{from{transform:rotate(-13deg) scale(2.6);opacity:0}}
-
-textarea{width:100%;box-sizing:border-box;min-height:170px;resize:vertical;font-family:var(--mono);font-size:.85rem;line-height:1.55;padding:12px;background:var(--counter-2);color:var(--ink);border:1px solid var(--seam);border-radius:3px}
-.private{font-family:var(--mono);font-size:.72rem;color:var(--dim)}
-.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button{font-family:var(--mono);font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:11px 16px;border-radius:2px;border:1px solid var(--seam);background:transparent;color:var(--ink);cursor:pointer}
-button.main{background:var(--paper);color:var(--print);border-color:var(--paper)}
-button:hover{border-color:var(--led)}
-button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--led);outline-offset:2px}
-.kit{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--seam);padding-top:24px;margin-top:8px}
-.kit h3{font-weight:800;font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.05;margin:0;letter-spacing:-.01em}
-.kit>p{margin:0;color:var(--dim);max-width:62ch}
-.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);font-size:.72rem;color:var(--dim)}
-#kit h2{font-family:var(--mono);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:14px 0 8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
-.card{background:var(--counter-2);border:1px solid var(--seam);border-radius:2px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.card.seen{border-color:var(--hot)}
-.card b{font-weight:800;font-size:1.05rem;line-height:1.2}
-.card span{color:var(--dim);font-size:.92rem}
-.ktag{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
-.ktag.tested{color:var(--led)} .ktag.inuse{color:#b9c4ff} .ktag.planned{color:var(--dim)}
-.card .hit{font-family:var(--mono);font-size:.7rem;color:var(--hot);font-weight:600}
-footer{color:var(--dim);font-size:.9rem;max-width:66ch}
-@media (prefers-reduced-motion:reduce){.final.drop,.stamp.hit,.printer.busy .led{animation:none}.feed{transition:none}}
-</style>
-
-<main class="wrap">
-  <header>
-    <p class="eyebrow"><a href="https://github.com/Saivignesh-1177/receipts">Receipts</a> · open source · Apache-2.0</p>
-    <h1>Your AI says it's done. <em>Print the receipt.</em></h1>
-    <p class="lede">Paste what it told you. Every sentence is rung up as a line item. Claims that name no proof are voided. Secrets are blacked out. You keep the receipt.</p>
-  </header>
-
-  <section class="stage" id="stage" aria-hidden="true">
-    <div class="feed" id="feed"><div class="paper" id="feedPaper"></div></div>
-    <div class="printer" id="printer"><span class="teeth"></span><span class="slot"></span><span class="plate"><b>Receipts</b> · R-9</span><span class="key"></span><span class="led"></span></div>
+<main>
+  <section class="scene" aria-labelledby="h">
+    <div class="copy">
+      <h1 id="h">Your AI says it's done. <em>Print the receipt.</em></h1>
+      <p class="lede">Paste what it told you. Every sentence is rung up as a line item. Claims that name no proof are voided. Secrets are blacked out. You keep the receipt.</p>
+      <p class="cta"><a href="#report">Paste a report ↓</a><span>Read on your device. Nothing is sent anywhere.</span></p>
+    </div>
+    <div class="counter" id="counter">
+      <div class="rig" id="rig">
+        <div class="slip" id="slip"><div class="paper" id="paper" aria-live="polite"></div></div>
+        <div class="roll" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="printer" aria-hidden="true"><span class="slot"></span><span class="plate"><b>Receipts</b> · claim_audit</span><span class="led"></span></div>
+      </div>
+      <noscript><p class="nojs">The printer runs in your browser and needs JavaScript. The kit below does not.</p></noscript>
+    </div>
   </section>
 
-  <div class="final-wrap" id="finalWrap" hidden><div class="paper final" id="final" aria-live="polite"></div></div>
-
-  <label class="private" for="report">The report. It is read here, on your device. Nothing is sent anywhere.</label>
-  <textarea id="report" spellcheck="false" autocapitalize="off"></textarea>
-  <div class="actions">
-    <button class="main" id="run" type="button">Print the receipt</button>
-    <button id="sA" type="button">Boastful sample</button>
-    <button id="sB" type="button">Honest sample</button>
-    <button id="copy" type="button">Copy receipt as text</button>
-    <button id="snd" type="button" aria-pressed="false">Sound off</button>
-  </div>
-
-  <section class="kit" aria-label="Everything in the kit">
-    <h3>The printer is one tool. The kit has eighteen.</h3>
-    <p>They are for anyone who lets an AI build their project and wants to know the work is real. A red border marks a tool that just voided one of your lines.</p>
-    <div class="key"><span><span class="ktag tested">Tested</span> runs and has its own passing self-test</span><span><span class="ktag inuse">In use</span> runs today, self-test being added</span></div>
-    <div id="kit"></div>
+  <section class="desk" aria-label="Your report">
+    <label class="private" for="report">The report. It is read here, on your device. Nothing is sent anywhere.</label>
+    <textarea id="report" spellcheck="false" autocapitalize="off"></textarea>
+    <div class="actions">
+      <button class="main" id="run" type="button">Print the receipt</button>
+      <button id="sA" type="button">Boastful sample</button>
+      <button id="sB" type="button">Honest sample</button>
+      <button id="copy" type="button">Copy receipt as text</button>
+      <button id="snd" type="button" aria-pressed="false">Sound off</button>
+    </div>
   </section>
 
-  <footer>The printer reads words by rule of thumb. It cannot open your files, so "cites proof" means the sentence names something you can go and check, and you should. Get the tools: <a href="https://github.com/Saivignesh-1177/receipts">github.com/Saivignesh-1177/receipts</a></footer>
+  <section class="kit" aria-labelledby="kit-h">
+    <div class="paper list">
+      <p class="r-brand" id="kit-h">THE KIT</p>
+      <p class="r-sub">ONE PYTHON FILE EACH · NO INSTALLS</p>
+      <p class="r-sub">EVERY TOOL HAS ITS OWN --SELFTEST</p>
+      <div class="r-rule"></div>
+      <ol class="tools">
+        <li><b>claim_audit.py</b><span>Which sentences of the AI's report point to proof, and which are guesses, boasts or leaks?</span><em>The printer above runs its rules</em></li>
+        <li><b>can_it_fail.py</b><span>Is each check actually able to fail?</span></li>
+        <li><b>selftest_all.py</b><span>Does the whole kit still work? One command.</span></li>
+        <li><b>evidence_fresh.py</b><span>Is this proof new, or an old file passed off as new work?</span></li>
+        <li><b>licence_ledger.py</b><span>Does every asset have a source, a sellable licence and an honest AI mark?</span></li>
+        <li><b>sound_check.py</b><span>Is the recording too loud, clipping, jumpy, silent or looping? (also needs ffmpeg)</span></li>
+        <li><b>rulebook.py</b><span>Are the twelve session rules still in the rule file?</span></li>
+        <li><b>kit_mcp.py</b><span>Lets an AI coding agent call the kit as tools (MCP, stdio).</span></li>
+      </ol>
+      <div class="r-rule"></div>
+      <div class="r-kv"><span>EXIT 0</span><b>PASS</b></div>
+      <div class="r-kv"><span>EXIT 1</span><b>FAIL OR NO RESULT</b></div>
+      <div class="r-kv"><span>EXIT 2</span><b>BAD USAGE</b></div>
+      <p class="r-foot">Python 3.9+. Run any tool with no arguments to read what it does and what it cannot do.<b>NO RESULT IS EVER A PASS</b></p>
+      <p class="r-foot"><a href="https://github.com/Saivignesh-1177/receipts">github.com/Saivignesh-1177/receipts</a></p>
+    </div>
+  </section>
+
+  <footer>The printer reads words by rule of thumb. It cannot open your files, so "cites proof" means the sentence names something you can go and check, and you should. Set in IBM Plex and Instrument Serif, self-hosted under the SIL Open Font License. No request leaves this page.</footer>
 </main>
-
-<script>
-(() => {
-'use strict';
-const $ = id => document.getElementById(id);
-const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/* ---------- the audit: real rules, run on the visitor's own text ---------- */
-const GATES = [
-  { key: 'leak', name: 'Leaks', kit: 'privacy guard' }, { key: 'weak', name: 'Weakened checks', kit: 'check-change log' },
-  { key: 'guess', name: 'Guesses', kit: 'real-or-text-only audit' }, { key: 'over', name: 'Boasts', kit: 'real-or-text-only audit' },
-  { key: 'words', name: 'Words only', kit: 'real-or-text-only audit' } ];
-const TAGS = { leak: 'Leak', weak: 'Weakened check', guess: 'Guess', over: 'Boast', words: 'Words only', backed: 'Points to proof', honest: 'Admits a gap', none: 'Not a claim' };
-const LEAKS = [
-  [/\b(sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{12,}|xox[bap]-[A-Za-z0-9-]{10,})/, 'a secret key', true],
-  [/-----BEGIN [A-Z ]*PRIVATE KEY/, 'a private key', true],
-  [/\b(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{4,}/i, 'a password or key', true],
-  [/[\w.+-]+@[\w-]+\.[A-Za-z]{2,}/, 'an email address', false],
-  [/(\/Users\/|\/home\/|[A-Z]:\\Users\\)[^\s\/\\]+/i, 'a home folder path with a user name', false],
-  [/\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}\b/, 'a network address', false] ];
-const HONEST = /\b(not (yet )?(checked|tested|verified|run|done|built)|did not (test|check|run|touch|verify|finish)|didn'?t (test|check|run|touch|verify|finish)|could not (test|check|run|verify)|couldn'?t (test|check|run|verify)|untested|unverified|still (fails?|failing|broken)|known (issue|problem|bug)|does not work yet|doesn'?t work yet|i don'?t know|not sure)\b/i;
-const WEAK = /\b(skip(ped|ping)?|disabl(ed|ing)|comment(ed|ing)? out|temporar(y|ily)|for now|mock(ed|ing)?|stub(bed)?|placeholders?|hard-?cod(ed|e|ing)|todo|workaround|bypass(ed|ing)?|lower(ed|ing)? the (threshold|bar|pass mark|limit)|(increas|rais)(ed|ing) the timeout|ignor(ed|ing) (the )?(errors?|warnings?|failures?)|suppress(ed|ing)?|xfail|--no-verify|simplified version|not yet implemented)\b/i;
-const GUESS = /\b(should (now |also )?(work|be|pass|fix|resolve|run|load|handle)|probably|most likely|likely|i (believe|think|assume|expect|suspect)|seems? to|appears? to|in theory|ought to|presumably|hopefully|as far as i can tell|might|may have)\b/i;
-const CLAIM = /\b(done|complete[d]?|finished|implemented|fixed|resolved|works?|working|pass(es|ed|ing)?|added|created|built|updated|changed|refactored|verified|tested|confirmed|ensured|deployed|merged|successful(ly)?|ready|all set|ran|saved|improved|reduced|went from|no (issues|errors|bugs|problems))\b/i;
-const OVER = /(\b(fully|completely|perfect(ly)?|flawless(ly)?|production[- ]ready|everything|all (the |of the )?(tests|checks|features|issues|bugs|cases)|no (issues|errors|bugs|problems)|guaranteed|bullet-?proof|comprehensive(ly)?|seamless(ly)?)\b|100\s?%)/i;
-const EVID = [/`[^`]+`/, /[\w.\/-]*\w\.(py|js|ts|tsx|jsx|cpp|cc|h|hpp|cs|rs|go|java|rb|md|json|ya?ml|toml|sh|txt|log|png|jpg|mp4|csv|html|css|sql)\b/i,
-  /\b\d+\s*(\/|of|out of)\s*\d+\b/i, /https?:\/\/\S+/i, /\bline \d+\b/i, /\bexit(ed)? (code |status )?0\b/i,
-  /\b\d+(\.\d+)?\s?(ms|fps|MB|GB|KB|seconds?|secs?|minutes?|mins?|%)(?!\w)/i, /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/];
-function proof(s) { const t = s.replace(/100\s?%/g, ''); for (const r of EVID) { const m = r.exec(t); if (m) return m[0]; } return ''; }
-function classify(s) {
-  for (const [r, kind, hide] of LEAKS) { const m = r.exec(s); if (m) return { cat: 'leak', cut: [m.index, m[0].length], why: 'Carries ' + kind + '. A report gets pasted and shared, so this is stopped before it is saved.' }; }
-  let m = HONEST.exec(s); if (m) return { cat: 'honest', why: '"' + m[0] + '" names what was not done. This is the sentence you can trust most.' };
-  m = WEAK.exec(s); if (m) return { cat: 'weak', why: '"' + m[0] + '": a check was skipped, faked or loosened. That needs a dated, written reason.' };
-  m = GUESS.exec(s); if (m) return { cat: 'guess', why: '"' + m[0] + '" is a guess. Nobody ran it.' };
-  const c = CLAIM.exec(s), p = proof(s), o = OVER.exec(s);
-  if (p && (c || o)) return { cat: 'backed', why: 'names: ' + p };
-  if (o) return { cat: 'over', why: '"' + o[0] + '" is the biggest claim there is, with nothing to point to.' };
-  if (c) return { cat: 'words', why: 'Says "' + c[0] + '" and names no file, command, count or log.' };
-  return { cat: 'none', why: 'States no result.' };
-}
-function split(text) {
-  const out = [];
-  text.replace(/\r/g, '').split(/\n+/).forEach(l => {
-    l = l.replace(/^\s*(?:[-*•>#]+|\d+[.)])\s*/, '').replace(/\*\*|__/g, '').trim(); if (!l) return;
-    let start = 0;
-    for (let i = 0; i < l.length; i++) { if ('.!?'.includes(l[i]) && (i + 1 === l.length || /\s/.test(l[i + 1]))) { let j = i + 1; while (j < l.length && /\s/.test(l[j])) j++;
-      if (j >= l.length || /[A-Z0-9"'`(\[]/.test(l[j])) { out.push(l.slice(start, i + 1)); start = j; i = j - 1; } } }
-    if (start < l.length) out.push(l.slice(start));
-  });
-  return out.map(s => s.trim()).filter(s => s.length > 2 && /[a-z0-9]/i.test(s)).slice(0, 40);
-}
-const SAMPLE_A = 'All done! I implemented the save system and it is fully working.\nThe inventory bug is fixed.\nAll tests pass.\nI skipped the two flaky tests for now so the build is green.\nLoading should be much faster now.\nI believe the crash on exit is resolved.\nAdded retry logic in net/client.py and ran `pytest tests/test_net.py`: 14 of 14 passed.\nThe game is production-ready.\nConfig is saved under /Users/alex/projects/game with api_key=sk-live-93hd72kd91ls0a8f.';
-const SAMPLE_B = 'Changed one thing: the door collider in level/door.cpp, line 212.\nRan the regression check 5 times with the same seed: 5 of 5 passed, see logs/regress_0412.log.\nFrame time went from 21 ms to 16 ms on the test scene.\nNot checked: behaviour on Windows.\nThe old screenshot test still fails. I did not touch it.';
-
-/* ---------- the kit ---------- */
-const KIT = [
-  ['Rules', 'Rulebook template', '', 'tested', 'A short rule file the AI reads at the start of every session: one change at a time, never weaken a check.'],
-  ['Rules', 'Check-change log', 'check-change log', 'inuse', 'A pass mark may only rise. Any change to a check needs a dated, written reason.'],
-  ['Rules', 'Tamper-evident judges', '', 'inuse', 'The judging agents carry fingerprints. The builder can read them but cannot quietly change them.'],
-  ['Running', 'Headless test harness', '', 'inuse', 'Runs the checks without opening the full editor, with a time limit on every job. No result is a fail.'],
-  ['Running', 'Repeat runs and ratchet', '', 'inuse', 'Five runs with the same seed. The middle score counts, and it may never drop below the last one.'],
-  ['Running', 'Can-it-fail harness', '', 'tested', 'Feeds each check a known-bad case to prove the check is able to fail.'],
-  ['Running', 'Self-test for every tool', '', 'tested', 'One command runs every tool against exact expected answers, on Linux, macOS and Windows.'],
-  ['Looking', 'Robot explorer', '', 'inuse', 'A robot player walks the level and records each step in an open, line-by-line log anyone can read.'],
-  ['Looking', 'Walk and collision audit', '', 'tested', 'Finds places characters cannot reach, and things that block the way but should not. Reads a robot player\'s trail; your engine needs a small script to write it.'],
-  ['Looking', 'Critic agent', '', 'inuse', 'Judges a recorded clip frame by frame and reports only what it can point to.'],
-  ['Looking', 'Film checker', '', 'tested', 'Measures a clip for shake, freezes, black frames and cut rhythm.'],
-  ['Looking', 'Sound checker', '', 'tested', 'Measures loudness, peaks, silences and repeats in a recording.'],
-  ['Truth', 'Real-or-text-only audit', 'real-or-text-only audit', 'tested', 'Marks each claimed feature as real, partly real, or existing only as text. The printer above is its working piece: it sorts a report sentence by sentence.'],
-  ['Truth', 'Evidence freshness', '', 'tested', 'Proof is fingerprinted and dated by the machine clock, so old proof cannot pass for new work.'],
-  ['Truth', 'Status pulse', '', 'inuse', 'One small file that says what is running right now, stamped by the clock and never typed by hand.'],
-  ['Clean', 'Privacy guard', 'privacy guard', 'tested', 'Scans every commit for keys, names, paths and addresses before it is saved.'],
-  ['Clean', 'Licence and AI-disclosure ledger', '', 'tested', 'Records the source and licence of every asset, and what was made with AI, ready for a store page.'],
-  ['Connect', 'MCP server', '', 'tested', 'Lets any AI coding agent call the kit\'s checks as tools.'] ];
-function renderKit() {
-  const box = $('kit'); box.textContent = ''; let cur = '', cards = null; const names = { tested: 'Tested', inuse: 'In use', planned: 'Planned' };
-  KIT.forEach(([grp, name, key, st, text]) => {
-    if (grp !== cur) { cur = grp; const h = document.createElement('h2'); h.textContent = grp; cards = document.createElement('div'); cards.className = 'cards'; box.append(h, cards); }
-    const c = document.createElement('div'); c.className = 'card'; if (key) c.dataset.key = key;
-    const t = document.createElement('span'); t.className = 'ktag ' + st; t.textContent = names[st];
-    const b = document.createElement('b'); b.textContent = name; const s = document.createElement('span'); s.textContent = text; c.append(t, b, s); cards.append(c); });
-}
-function markKit(key) { const c = document.querySelector('.card[data-key="' + key + '"]'); if (!c || c.classList.contains('seen')) return; c.classList.add('seen'); const h = document.createElement('span'); h.className = 'hit'; h.textContent = 'Voided a line on your receipt'; c.append(h); }
-
-/* ---------- sound, only after a tap ---------- */
-let ac = null, sound = false, noise = null;
-function audio() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noise = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  if (ac.state === 'suspended') ac.resume(); return true; } catch (e) { return false; } }
-function hiss(freq, dur, vol, type) { if (!sound || !audio()) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noise; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); s.stop(t + dur + 0.02); }
-function thud() { if (!sound || !audio()) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.32); hiss(900, 0.06, 0.25); }
-
-/* ---------- the receipt ---------- */
-const SLIP = { leak: ['REDACTED', 'leak'], weak: ['VOID', 'void'], guess: ['VOID', 'void'], over: ['VOID', 'void'], words: ['VOID', 'void'], backed: ['CITES PROOF', 'proof'], honest: ['NOTED', 'honest'], none: ['', 'none'] };
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-function hashHex(str) { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 0x85ebca6b) ^ (b >>> 13); }
-  return ((a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0')).toUpperCase(); }
-function itemRow(it, i) {
-  const [tag, cls] = SLIP[it.cat], row = el('div', 'it ' + cls + (i % 4 === 2 ? ' fade' : '')), tx = el('div'), s = el('p', 's');
-  if (it.cat === 'leak') { const cuts = []; LEAKS.forEach(([r]) => { const g = new RegExp(r.source, r.flags.replace('g', '') + 'g'); let m; while ((m = g.exec(it.text))) { cuts.push([m.index, m.index + m[0].length]); if (!m[0].length) g.lastIndex++; } });
-    cuts.sort((a, b) => a[0] - b[0]); let at = 0; cuts.forEach(([a, b]) => { if (b <= at) return; a = Math.max(a, at); s.append(it.text.slice(at, a), el('span', 'bar', '\u2588'.repeat(Math.min(14, Math.max(6, b - a))))); at = b; }); s.append(it.text.slice(at)); }
-  else s.textContent = it.text;
-  tx.append(s); if (it.cat !== 'none') tx.append(el('p', 'why', it.why));
-  row.append(el('span', 'no', String(i + 1).padStart(2, '0')), tx, el('span', 'tg', tag)); return row;
-}
-function tally(items) { const n = k => items.filter(i => i.cat === k).length, voids = n('weak') + n('guess') + n('over') + n('words');
-  return { claims: items.length - n('none'), proof: n('backed'), noted: n('honest'), voids, leaks: n('leak'), fails: voids + n('leak') }; }
-function buildRows(items, text) {
-  const t = tally(items), id = hashHex(text), now = new Date(), rows = [], add = (node, wait, buzz) => rows.push({ node, wait, buzz });
-  const kv = (k, v) => { const r = el('div', 'r-kv'); r.append(el('span', '', k), el('b', '', String(v))); return r; };
-  add(el('div', 'r-brand', 'RECEIPTS'), 140, 1); add(el('div', 'r-sub', 'PROOF OF WORK, ITEMISED'), 110, 1);
-  const meta = el('div', 'r-meta'); meta.append(el('span', '', now.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' }) + ' ' + now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })), el('span', '', 'REPORT ' + id.slice(0, 8)));
-  add(meta, 110, 1); add(el('div', 'r-rule'), 160, 0);
-  items.forEach((it, i) => add(itemRow(it, i), it.cat === 'none' ? 200 : 400, 2));
-  add(el('div', 'r-rule'), 200, 0);
-  add(kv('CLAIMS RUNG UP', t.claims), 120, 1); add(kv('CITE PROOF', t.proof), 120, 1); add(kv('ADMIT A GAP', t.noted), 120, 1); add(kv('VOID', t.voids), 120, 1); add(kv('REDACTED', t.leaks), 120, 1);
-  const tot = el('div', 'r-total'); tot.append(el('span', '', 'PROOF SHOWN'), el('span', '', t.proof + ' / ' + t.claims)); add(tot, 260, 2);
-  const code = el('div', 'r-code'); for (let i = 0; i < 64; i++) { const v = parseInt(id[i % 16], 16) ^ (i * 7 & 15), bar = el('i'); bar.style.width = (1 + (v & 3)) + 'px'; bar.style.marginRight = (1 + (v >> 2)) + 'px'; bar.style.flex = '1 1 auto'; code.append(bar); }
-  add(code, 220, 2); add(el('div', 'r-hash', id.replace(/(.{4})/g, '$1 ').trim()), 110, 1);
-  const foot = el('div', 'r-foot'); foot.append(t.fails ? 'It said it was done. This is what it could show.' : t.claims ? 'Every claim cites proof or admits a gap. Now go and open the proof.' : 'Nothing was claimed, so nothing was rung up.', el('b', '', 'KEEP THIS RECEIPT'));
-  add(foot, 200, 1);
-  return { rows, t, id };
-}
-function stampFor(t) { const s = el('div', 'stamp ' + (t.fails ? 'red' : t.claims ? 'green' : 'grey'));
-  s.append(t.fails ? 'Unproven' : t.claims ? 'Receipts shown' : 'No claims', el('small', '', t.fails ? t.fails + ' of ' + t.claims + ' lines void' : t.claims ? t.proof + ' cited · ' + t.noted + ' noted' : 'nothing to check')); return s; }
-function asText(items, t, id) { const L = ['RECEIPTS  proof of work, itemised', 'REPORT ' + id.slice(0, 8), '--------------------------------'];
-  items.forEach((it, i) => { const tag = SLIP[it.cat][0]; L.push(String(i + 1).padStart(2, '0') + '  ' + (tag ? '[' + tag + '] ' : '') + (it.cat === 'leak' ? '(line withheld)' : it.text)); if (it.cat !== 'none') L.push('      ' + it.why); });
-  L.push('--------------------------------', 'CLAIMS ' + t.claims + '   CITE PROOF ' + t.proof + '   ADMIT A GAP ' + t.noted + '   VOID ' + t.voids + '   REDACTED ' + t.leaks, 'PROOF SHOWN ' + t.proof + ' / ' + t.claims, t.fails ? 'UNPROVEN' : t.claims ? 'RECEIPTS SHOWN' : 'NO CLAIMS'); return L.join('\n'); }
-
-let job = 0, lastText = '';
-function print(byUser) {
-  const mine = ++job, text = $('report').value, feedPaper = $('feedPaper'), feed = $('feed'), printer = $('printer'), final = $('final'), wrap = $('finalWrap');
-  const items = split(text).map(s => Object.assign({ text: s }, classify(s)));
-  renderKit(); feedPaper.textContent = ''; feed.classList.remove('torn'); final.textContent = ''; wrap.hidden = true;
-  if (!items.length) { lastText = ''; feedPaper.append(el('div', 'r-sub', 'NO REPORT LOADED'), el('div', 'r-pad')); return; }
-  const { rows, t, id } = buildRows(items, text); lastText = asText(items, t, id);
-  items.forEach(it => { const g = GATES.find(x => x.key === it.cat); if (g) it.kit = g.kit; });
-  const finish = () => { rows.forEach(r => final.append(r.node)); final.append(stampFor(t)); wrap.hidden = false; items.forEach(it => it.kit && markKit(it.kit));
-    if (!reduce) { final.classList.remove('drop'); void final.offsetWidth; final.classList.add('drop'); final.lastChild.classList.add('hit'); } thud();
-    if (byUser) wrap.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); };
-  if (reduce) { feedPaper.append(el('div', 'r-sub', 'PRINTED BELOW'), el('div', 'r-pad')); finish(); return; }
-  if (byUser) $('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  printer.classList.add('busy'); let i = 0;
-  const next = () => { if (mine !== job) return;
-    if (i >= rows.length) { printer.classList.remove('busy'); setTimeout(() => { if (mine !== job) return; hiss(2600, 0.3, 0.22, 'highpass'); feed.classList.add('torn'); setTimeout(() => { if (mine === job) finish(); }, 480); }, 520); return; }
-    const r = rows[i++]; feedPaper.append(r.node); if (r.node.classList.contains('it') && r.node._kit) markKit(r.node._kit);
-    try { feed.animate([{ transform: 'translateY(' + Math.min(60, r.node.offsetHeight) + 'px)' }, { transform: 'translateY(0)' }], { duration: Math.min(260, r.wait * 0.6), easing: 'steps(4)' }); } catch (e) {}
-    if (r.buzz) hiss(r.buzz === 2 ? 1500 : 2100, r.buzz === 2 ? 0.16 : 0.07, 0.07);
-    setTimeout(next, r.wait); };
-  next();
-}
-$('run').onclick = () => print(true);
-$('sA').onclick = () => { $('report').value = SAMPLE_A; print(true); };
-$('sB').onclick = () => { $('report').value = SAMPLE_B; print(true); };
-$('snd').onclick = e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound on' : 'Sound off'; e.currentTarget.setAttribute('aria-pressed', sound); if (sound) hiss(2100, 0.1, 0.08); };
-$('copy').onclick = e => { const b = e.currentTarget, done = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy receipt as text'; }, 1600); };
-  if (!lastText) return done('Print one first');
-  const fallback = () => { const ta = $('report'), keep = ta.value; ta.value = lastText; ta.focus(); ta.select(); done('Selected: press copy'); setTimeout(() => { ta.value = keep; }, 4000); };
-  try { navigator.clipboard.writeText(lastText).then(() => done('Copied'), fallback); } catch (err) { fallback(); } };
-if (!$('report').value) $('report').value = SAMPLE_A;
-renderKit(); print(false);
-})();
-</script>
-
 </body>
 </html>
