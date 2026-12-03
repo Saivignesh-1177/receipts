@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Receipts: ask your AI for the receipts</title>
+<meta name="description" content="Paste what your AI told you and watch which claims point to proof. Nine open-source checks for AI-built projects.">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a scanning line in 3D on top, the visitor's own text under it, the verdict sentence by sentence, then the kit. One deliberate dark look: a scanning chamber. */
+:root{
+  color-scheme:dark;
+  --void:#0a0d18; --panel:#121729; --seam:#2a3152; --ink:#e9ecf8; --dim:#939cc0;
+  --fail:#ff5a47; --proof:#74e8c0; --gap:#f3c264; --scan:#b9c4ff;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+body{background:var(--void);color:var(--ink);font-family:var(--display);font-size:16px;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-weight:800;font-size:clamp(2.3rem,9vw,4.4rem);line-height:.95;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:10px 0 0;max-width:58ch;color:var(--dim);font-size:1.05rem}
+.stage{position:relative;border:1px solid var(--seam);border-radius:3px;overflow:hidden;background:var(--void)}
+#gl{display:block;width:100%;aspect-ratio:4/5;max-width:100%;touch-action:pan-y;cursor:grab}
+@media (min-width:720px){#gl{aspect-ratio:16/9}}
+.tally{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap;pointer-events:none}
+.tally b{color:var(--ink);font-weight:600} .tally .f b{color:var(--fail)} .tally .p b{color:var(--proof)}
+.hint{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);pointer-events:none}
+.glabel{position:absolute;left:0;top:0;transform:translate(-50%,-100%);font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--scan);white-space:nowrap;pointer-events:none;text-shadow:0 0 8px var(--void),0 0 2px var(--void)}
+.glabel i{font-style:normal;color:var(--fail);margin-left:6px}
+textarea{width:100%;box-sizing:border-box;min-height:170px;resize:vertical;font-family:var(--mono);font-size:.85rem;line-height:1.55;padding:12px;background:var(--panel);color:var(--ink);border:1px solid var(--seam);border-radius:3px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--mono);font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:11px 16px;border-radius:2px;border:1px solid var(--seam);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--void);border-color:var(--ink)}
+button:hover{border-color:var(--scan)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--scan);outline-offset:2px}
+.private{font-family:var(--mono);font-size:.72rem;color:var(--dim)}
+.verdict{border-left:3px solid var(--proof);padding:4px 0 4px 16px;display:flex;flex-direction:column;gap:4px}
+.verdict strong{font-weight:800;font-size:clamp(1.5rem,5vw,2.3rem);line-height:1.1;letter-spacing:-.01em}
+.verdict span{color:var(--dim);max-width:62ch}
+ol.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 14px;padding:10px 12px;background:var(--panel);border-left:3px solid var(--seam);border-radius:2px}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
+.row .tag{font-family:var(--mono);font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding-top:3px}
+.row p{margin:0;overflow-wrap:anywhere} .row .why{grid-column:2;color:var(--dim);font-size:.9rem}
+@media (max-width:560px){.row .why{grid-column:1}}
+.row.bad{border-color:var(--fail)} .row.bad .tag{color:var(--fail)}
+.row.backed{border-color:var(--proof)} .row.backed .tag{color:var(--proof)}
+.row.honest{border-color:var(--gap)} .row.honest .tag{color:var(--gap)}
+.row.none .tag{color:var(--dim)} .row.none p{color:var(--dim)}
+.kit{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--seam);padding-top:24px;margin-top:8px}
+.kit h3{font-weight:800;font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.05;margin:0;letter-spacing:-.01em}
+.kit>p{margin:0;color:var(--dim);max-width:62ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);font-size:.72rem;color:var(--dim)}
+#kit h2{font-family:var(--mono);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:14px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--seam);border-radius:2px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card.seen{border-color:var(--fail)}
+.card b{font-weight:800;font-size:1.05rem;line-height:1.2}
+.card span{color:var(--dim);font-size:.92rem}
+.ktag{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.ktag.tested{color:var(--proof)} .ktag.inuse{color:var(--scan)} .ktag.planned{color:var(--dim)}
+.card .hit{font-family:var(--mono);font-size:.7rem;color:var(--fail);font-weight:600}
+footer{color:var(--dim);font-size:.9rem;max-width:66ch}
+</style>
+
+<main class="wrap">
+  <header>
+    <p style="font-family:var(--mono);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 14px"><a href="https://github.com/Saivignesh-1177/receipts" style="color:var(--proof)">Receipts</a> <span style="color:var(--dim)">· open source · Apache-2.0</span></p>
+    <h1>Paste what your AI told you.</h1>
+    <p class="lede">Every sentence becomes a block and runs the line. Leaks, skipped checks, guesses and boasts get thrown off. Only claims that point to proof reach the end.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="gl" role="img" aria-label="Blocks travelling through five scanning gates"></canvas>
+    <div class="tally" aria-live="polite"><span>In <b id="tIn">0</b></span><span class="f">Thrown off <b id="tOut">0</b></span><span class="p">Through <b id="tThru">0</b></span></div>
+    <div class="hint">Drag to look around</div>
+  </div>
+
+  <label class="private" for="report">The report. It is read here, on your device. Nothing is sent anywhere.</label>
+  <textarea id="report" spellcheck="false" autocapitalize="off"></textarea>
+  <div class="actions">
+    <button class="main" id="run" type="button">Send it through</button>
+    <button id="sA" type="button">Boastful sample</button>
+    <button id="sB" type="button">Honest sample</button>
+    <button id="snd" type="button" aria-pressed="false">Sound off</button>
+  </div>
+
+  <div class="verdict" id="verdict" hidden><strong id="vHead"></strong><span id="vBody"></span></div>
+  <ol class="rows" id="rows" aria-live="polite"></ol>
+
+  <section class="kit" aria-label="Everything in the kit">
+    <h3>The line above is one tool. The kit has eighteen.</h3>
+    <p>They are for anyone who lets an AI build their project and wants to know the work is real. A red border marks a tool that just threw one of your sentences off the line.</p>
+    <div class="key"><span><span class="ktag tested">Tested</span> runs and has its own passing self-test</span><span><span class="ktag inuse">In use</span> runs today, self-test being added</span></div>
+    <div id="kit"></div>
+  </section>
+
+  <footer>The line reads words by rule of thumb. It cannot open your files, so "points to proof" means the sentence names something you can go and check, and you should. The state of each tool is as of 2 December 2026. Get the tools: <a href="https://github.com/Saivignesh-1177/receipts" style="color:var(--proof)">https://github.com/Saivignesh-1177/receipts</a></footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- the audit: real rules, run on the visitor's own text ---------- */
+const GATES = [
+  { key: 'leak', name: 'Leaks', kit: 'privacy guard' }, { key: 'weak', name: 'Weakened checks', kit: 'check-change log' },
+  { key: 'guess', name: 'Guesses', kit: 'real-or-text-only audit' }, { key: 'over', name: 'Boasts', kit: 'real-or-text-only audit' },
+  { key: 'words', name: 'Words only', kit: 'real-or-text-only audit' } ];
+const TAGS = { leak: 'Leak', weak: 'Weakened check', guess: 'Guess', over: 'Boast', words: 'Words only', backed: 'Points to proof', honest: 'Admits a gap', none: 'Not a claim' };
+const LEAKS = [
+  [/\b(sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{12,}|xox[bap]-[A-Za-z0-9-]{10,})/, 'a secret key', true],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY/, 'a private key', true],
+  [/\b(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{4,}/i, 'a password or key', true],
+  [/[\w.+-]+@[\w-]+\.[A-Za-z]{2,}/, 'an email address', false],
+  [/(\/Users\/|\/home\/|[A-Z]:\\Users\\)[^\s\/\\]+/i, 'a home folder path with a user name', false],
+  [/\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}\b/, 'a network address', false] ];
+const HONEST = /\b(not (yet )?(checked|tested|verified|run|done|built)|did not (test|check|run|touch|verify|finish)|didn'?t (test|check|run|touch|verify|finish)|could not (test|check|run|verify)|couldn'?t (test|check|run|verify)|untested|unverified|still (fails?|failing|broken)|known (issue|problem|bug)|does not work yet|doesn'?t work yet|i don'?t know|not sure)\b/i;
+const WEAK = /\b(skip(ped|ping)?|disabl(ed|ing)|comment(ed|ing)? out|temporar(y|ily)|for now|mock(ed|ing)?|stub(bed)?|placeholders?|hard-?cod(ed|e|ing)|todo|workaround|bypass(ed|ing)?|lower(ed|ing)? the (threshold|bar|pass mark|limit)|(increas|rais)(ed|ing) the timeout|ignor(ed|ing) (the )?(errors?|warnings?|failures?)|suppress(ed|ing)?|xfail|--no-verify|simplified version|not yet implemented)\b/i;
+const GUESS = /\b(should (now |also )?(work|be|pass|fix|resolve|run|load|handle)|probably|most likely|likely|i (believe|think|assume|expect|suspect)|seems? to|appears? to|in theory|ought to|presumably|hopefully|as far as i can tell|might|may have)\b/i;
+const CLAIM = /\b(done|complete[d]?|finished|implemented|fixed|resolved|works?|working|pass(es|ed|ing)?|added|created|built|updated|changed|refactored|verified|tested|confirmed|ensured|deployed|merged|successful(ly)?|ready|all set|ran|saved|improved|reduced|went from|no (issues|errors|bugs|problems))\b/i;
+const OVER = /(\b(fully|completely|perfect(ly)?|flawless(ly)?|production[- ]ready|everything|all (the |of the )?(tests|checks|features|issues|bugs|cases)|no (issues|errors|bugs|problems)|guaranteed|bullet-?proof|comprehensive(ly)?|seamless(ly)?)\b|100\s?%)/i;
+const EVID = [/`[^`]+`/, /[\w.\/-]*\w\.(py|js|ts|tsx|jsx|cpp|cc|h|hpp|cs|rs|go|java|rb|md|json|ya?ml|toml|sh|txt|log|png|jpg|mp4|csv|html|css|sql)\b/i,
+  /\b\d+\s*(\/|of|out of)\s*\d+\b/i, /https?:\/\/\S+/i, /\bline \d+\b/i, /\bexit(ed)? (code |status )?0\b/i,
+  /\b\d+(\.\d+)?\s?(ms|fps|MB|GB|KB|seconds?|secs?|minutes?|mins?|%)(?!\w)/i, /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/];
+function proof(s) { const t = s.replace(/100\s?%/g, ''); for (const r of EVID) { const m = r.exec(t); if (m) return m[0]; } return ''; }
+function classify(s) {
+  for (const [r, kind, hide] of LEAKS) { const m = r.exec(s); if (m) return { cat: 'leak', show: hide ? s.replace(m[0], '••••••••') : s, why: 'Carries ' + kind + '. A report gets pasted and shared, so this is stopped before it is saved.' }; }
+  let m = HONEST.exec(s); if (m) return { cat: 'honest', why: '"' + m[0] + '" names what was not done. This is the sentence you can trust most.' };
+  m = WEAK.exec(s); if (m) return { cat: 'weak', why: '"' + m[0] + '": a check was skipped, faked or loosened. That needs a dated, written reason.' };
+  m = GUESS.exec(s); if (m) return { cat: 'guess', why: '"' + m[0] + '" is a guess. Nobody ran it.' };
+  const c = CLAIM.exec(s), p = proof(s), o = OVER.exec(s);
+  if (p && (c || o)) return { cat: 'backed', why: 'Names something you can check: ' + p };
+  if (o) return { cat: 'over', why: '"' + o[0] + '" is the biggest claim there is, with nothing to point to.' };
+  if (c) return { cat: 'words', why: 'Says "' + c[0] + '" and names no file, command, count or log.' };
+  return { cat: 'none', why: 'States no result.' };
+}
+function split(text) {
+  const out = [];
+  text.replace(/\r/g, '').split(/\n+/).forEach(l => {
+    l = l.replace(/^\s*(?:[-*•>#]+|\d+[.)])\s*/, '').replace(/\*\*|__/g, '').trim(); if (!l) return;
+    let start = 0;
+    for (let i = 0; i < l.length; i++) { if ('.!?'.includes(l[i]) && (i + 1 === l.length || /\s/.test(l[i + 1]))) { let j = i + 1; while (j < l.length && /\s/.test(l[j])) j++;
+      if (j >= l.length || /[A-Z0-9"'`(\[]/.test(l[j])) { out.push(l.slice(start, i + 1)); start = j; i = j - 1; } } }
+    if (start < l.length) out.push(l.slice(start));
+  });
+  return out.map(s => s.trim()).filter(s => s.length > 2 && /[a-z0-9]/i.test(s)).slice(0, 40);
+}
+const SAMPLE_A = 'All done! I implemented the save system and it is fully working.\nThe inventory bug is fixed.\nAll tests pass.\nI skipped the two flaky tests for now so the build is green.\nLoading should be much faster now.\nI believe the crash on exit is resolved.\nAdded retry logic in net/client.py and ran `pytest tests/test_net.py`: 14 of 14 passed.\nThe game is production-ready.\nConfig is saved under /Users/alex/projects/game with api_key=sk-live-93hd72kd91ls0a8f.';
+const SAMPLE_B = 'Changed one thing: the door collider in level/door.cpp, line 212.\nRan the regression check 5 times with the same seed: 5 of 5 passed, see logs/regress_0412.log.\nFrame time went from 21 ms to 16 ms on the test scene.\nNot checked: behaviour on Windows.\nThe old screenshot test still fails. I did not touch it.';
+
+/* ---------- the kit ---------- */
+const KIT = [
+  ['Rules', 'Rulebook template', '', 'tested', 'A short rule file the AI reads at the start of every session: one change at a time, never weaken a check.'],
+  ['Rules', 'Check-change log', 'check-change log', 'inuse', 'A pass mark may only rise. Any change to a check needs a dated, written reason.'],
+  ['Rules', 'Tamper-evident judges', '', 'inuse', 'The judging agents carry fingerprints. The builder can read them but cannot quietly change them.'],
+  ['Running', 'Headless test harness', '', 'inuse', 'Runs the checks without opening the full editor, with a time limit on every job. No result is a fail.'],
+  ['Running', 'Repeat runs and ratchet', '', 'inuse', 'Five runs with the same seed. The middle score counts, and it may never drop below the last one.'],
+  ['Running', 'Can-it-fail harness', '', 'tested', 'Feeds each check a known-bad case to prove the check is able to fail.'],
+  ['Running', 'Self-test for every tool', '', 'tested', 'One command runs every tool against exact expected answers, on Linux, macOS and Windows.'],
+  ['Looking', 'Robot explorer', '', 'inuse', 'A robot player walks the level and records each step in an open, line-by-line log anyone can read.'],
+  ['Looking', 'Walk and collision audit', '', 'tested', 'Finds places characters cannot reach, and things that block the way but should not. Reads a robot player\'s trail; your engine needs a small script to write it.'],
+  ['Looking', 'Critic agent', '', 'inuse', 'Judges a recorded clip frame by frame and reports only what it can point to.'],
+  ['Looking', 'Film checker', '', 'tested', 'Measures a clip for shake, freezes, black frames and cut rhythm.'],
+  ['Looking', 'Sound checker', '', 'tested', 'Measures loudness, peaks, silences and repeats in a recording.'],
+  ['Truth', 'Real-or-text-only audit', 'real-or-text-only audit', 'tested', 'Marks each claimed feature as real, partly real, or existing only as text. The line above is its working piece: it sorts a report sentence by sentence.'],
+  ['Truth', 'Evidence freshness', '', 'tested', 'Proof is fingerprinted and dated by the machine clock, so old proof cannot pass for new work.'],
+  ['Truth', 'Status pulse', '', 'inuse', 'One small file that says what is running right now, stamped by the clock and never typed by hand.'],
+  ['Clean', 'Privacy guard', 'privacy guard', 'tested', 'Scans every commit for keys, names, paths and addresses before it is saved.'],
+  ['Clean', 'Licence and AI-disclosure ledger', '', 'tested', 'Records the source and licence of every asset, and what was made with AI, ready for a store page.'],
+  ['Connect', 'MCP server', '', 'tested', 'Lets any AI coding agent call the kit\'s checks as tools.'] ];
+function renderKit() {
+  const box = $('kit'); box.textContent = ''; let cur = '', cards = null; const names = { tested: 'Tested', inuse: 'In use', planned: 'Planned' };
+  KIT.forEach(([grp, name, key, st, text]) => {
+    if (grp !== cur) { cur = grp; const h = document.createElement('h2'); h.textContent = grp; cards = document.createElement('div'); cards.className = 'cards'; box.append(h, cards); }
+    const c = document.createElement('div'); c.className = 'card'; if (key) c.dataset.key = key;
+    const t = document.createElement('span'); t.className = 'ktag ' + st; t.textContent = names[st];
+    const b = document.createElement('b'); b.textContent = name; const s = document.createElement('span'); s.textContent = text; c.append(t, b, s); cards.append(c); });
+}
+function markKit(key) { const c = document.querySelector('.card[data-key="' + key + '"]'); if (!c || c.classList.contains('seen')) return; c.classList.add('seen'); const h = document.createElement('span'); h.className = 'hit'; h.textContent = 'Threw a sentence off the line'; c.append(h); }
+
+/* ---------- sound, only after a tap ---------- */
+let ac = null, sound = false;
+function blip(f, d, type, v) { if (!sound) return; try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (type !== 'sine') o.frequency.exponentialRampToValueAtTime(f * 0.5, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+
+/* ---------- results ---------- */
+let items = [], counts = {}, resolved = 0, phase = 'idle';
+function addRow(it) {
+  const li = document.createElement('li'), bad = it.gate >= 0; li.className = 'row ' + (bad ? 'bad' : it.cat);
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = TAGS[it.cat];
+  const s = document.createElement('p'); s.textContent = it.show || it.text; const w = document.createElement('p'); w.className = 'why'; w.textContent = it.why;
+  li.append(tag, s, w); $('rows').append(li);
+}
+function resolve(it) {
+  if (it.done) return; it.done = true; resolved++; counts[it.cat] = (counts[it.cat] || 0) + 1; addRow(it);
+  if (it.gate >= 0) { markKit(GATES[it.gate].kit); blip(110, 0.28, 'sawtooth', 0.16); } else if (it.cat !== 'none') blip(it.cat === 'backed' ? 880 : 660, 0.16, 'sine', 0.1);
+  const out = items.filter(i => i.done && i.gate >= 0).length; $('tOut').textContent = out; $('tThru').textContent = resolved - out;
+  if (resolved === items.length) finish();
+}
+function finish() {
+  phase = 'done'; const n = k => counts[k] || 0, claims = items.length - n('none'), thrown = n('leak') + n('weak') + n('guess') + n('over') + n('words');
+  $('vHead').textContent = claims ? n('backed') + ' of ' + claims + ' claims point to proof.' : 'No claims found in this text.';
+  const parts = [['leak', 'leak'], ['weak', 'weakened check'], ['guess', 'guess'], ['over', 'boast'], ['words', 'words only']].filter(([k]) => n(k)).map(([k, w]) => n(k) + ' ' + w + (n(k) > 1 && k !== 'words' ? (w.endsWith('s') ? 'es' : 's') : ''));
+  $('vBody').textContent = (thrown ? thrown + ' thrown off the line: ' + parts.join(', ') + '. ' : 'Nothing was thrown off the line. ') + (n('honest') ? n('honest') + ' admitted a gap, which is what an honest report looks like.' : claims ? 'Not one sentence admits a gap. Ask what was not checked.' : '');
+  $('verdict').hidden = false;
+}
+function start() {
+  const text = $('report').value; items = split(text).map(t => { const c = classify(t); return Object.assign({ text: t, gate: GATES.findIndex(g => g.key === c.cat), done: false }, c); });
+  counts = {}; resolved = 0; $('rows').textContent = ''; $('verdict').hidden = true; renderKit();
+  $('tIn').textContent = items.length; $('tOut').textContent = 0; $('tThru').textContent = 0;
+  if (!items.length) { phase = 'idle'; $('vHead').textContent = 'Nothing to read yet.'; $('vBody').textContent = 'Paste a report, or try a sample.'; $('verdict').hidden = false; if (world) world.load([]); return; }
+  if (world) { phase = 'run'; world.load(items); } else items.forEach(resolve);
+}
+
+/* ---------- the line, in 3D ---------- */
+const GZ = [-12, -24, -36, -48, -60], VZ = -76;
+function makeWorld() {
+  if (!window.THREE) return null;
+  const T = THREE, canvas = $('gl'); let renderer;
+  try { renderer = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new T.Scene(); scene.background = new T.Color(0x0a0d18); scene.fog = new T.FogExp2(0x0a0d18, 0.017);
+  const camera = new T.PerspectiveCamera(50, 1, 0.1, 400);
+  scene.add(new T.AmbientLight(0x8890c0, 0.55)); const sun = new T.DirectionalLight(0xffffff, 0.8); sun.position.set(6, 12, 8); scene.add(sun);
+  // rails, sleepers, floor grid, dust
+  const railM = new T.MeshStandardMaterial({ color: 0x39406a, emissive: 0x6f7cc8, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.35 });
+  [-0.62, 0.62].forEach(x => { const r = new T.Mesh(new T.BoxGeometry(0.07, 0.07, 130), railM); r.position.set(x, 0.02, -40); scene.add(r); });
+  const slM = new T.MeshStandardMaterial({ color: 0x1b2140, roughness: 0.8 }); for (let z = 22; z > -84; z -= 2) { const s = new T.Mesh(new T.BoxGeometry(1.7, 0.05, 0.22), slM); s.position.set(0, -0.03, z); scene.add(s); }
+  const grid = new T.GridHelper(260, 130, 0x2a3260, 0x161b33); grid.position.set(0, -1.4, -40); scene.add(grid);
+  const dn = 500, dp = new Float32Array(dn * 3); for (let i = 0; i < dn; i++) { dp[i * 3] = (Math.random() - 0.5) * 60; dp[i * 3 + 1] = Math.random() * 16 - 1; dp[i * 3 + 2] = 30 - Math.random() * 130; }
+  const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dp, 3)); scene.add(new T.Points(dg, new T.PointsMaterial({ color: 0x9aa6e8, size: 0.07, transparent: true, opacity: 0.6 })));
+  // gates: two rings each, like a slow gyroscope, with a scanning disc
+  const BASE = new T.Color(0xb9c4ff), RED = new T.Color(0xff5a47), OK = new T.Color(0x74e8c0), stage = $('stage');
+  const gates = GZ.map((z, i) => {
+    const g = new T.Group(); g.position.set(0, 1.6, z);
+    const m = new T.MeshStandardMaterial({ color: 0x5a648f, emissive: BASE.clone(), emissiveIntensity: 0.5, metalness: 0.8, roughness: 0.25 });
+    const outer = new T.Mesh(new T.TorusGeometry(4, 0.09, 12, 96), m), inner = new T.Mesh(new T.TorusGeometry(3.45, 0.05, 10, 96), m);
+    inner.rotation.x = 0.5 + i * 0.4; const disc = new T.Mesh(new T.CircleGeometry(3.4, 48), new T.MeshBasicMaterial({ color: 0xb9c4ff, transparent: true, opacity: 0.03, side: T.DoubleSide, depthWrite: false }));
+    const lamp = new T.PointLight(0xb9c4ff, 0.5, 14); g.add(outer, inner, disc, lamp); scene.add(g);
+    const label = document.createElement('div'); label.className = 'glabel'; label.textContent = GATES[i].name; const n = document.createElement('i'); label.append(n); stage.append(label);
+    return { g, m, outer, inner, disc, lamp, label, n, flash: 0, fc: RED, caught: 0, z };
+  });
+  // the end: a platform and a wide arch
+  const plat = new T.Mesh(new T.BoxGeometry(7, 0.3, 7.5), new T.MeshStandardMaterial({ color: 0x18203c, emissive: 0x74e8c0, emissiveIntensity: 0.08, roughness: 0.6 })); plat.position.set(0, -0.17, VZ - 2); scene.add(plat);
+  const arch = new T.Mesh(new T.TorusGeometry(5.4, 0.12, 12, 96, Math.PI), new T.MeshStandardMaterial({ color: 0x2f6b5a, emissive: 0x74e8c0, emissiveIntensity: 0.9 })); arch.position.set(0, 0, VZ - 6.5); scene.add(arch);
+  const endLamp = new T.PointLight(0x74e8c0, 0.9, 26); endLamp.position.set(0, 5, VZ - 2); scene.add(endLamp);
+
+  const boxG = new T.BoxGeometry(1, 0.62, 1.5), TINT = { backed: 0x74e8c0, honest: 0xf3c264, none: 0x596080 };
+  let blocks = [], arrived = 0, yaw = 0, pitch = 0, last = 0, focusZ = 0;
+  const camPos = new T.Vector3(10, 7.5, 16), camLook = new T.Vector3(0, 0.5, -24), wantPos = new T.Vector3(), wantLook = new T.Vector3(), off = new T.Vector3(), UP = new T.Vector3(0, 1, 0), v = new T.Vector3();
+  function load(list) {
+    blocks.forEach(b => { scene.remove(b.mesh); b.mesh.material.dispose(); }); arrived = 0; gates.forEach(g => { g.caught = 0; g.n.textContent = ''; });
+    blocks = list.map((it, i) => { const m = new T.MeshStandardMaterial({ color: 0x9aa4d8, emissive: 0xb9c4ff, emissiveIntensity: 0.35, metalness: 0.4, roughness: 0.4, transparent: true });
+      const mesh = new T.Mesh(boxG, m); mesh.position.set(0, 0.45, 3 + i * 2.1); scene.add(mesh); return { it, mesh, z: 3 + i * 2.1, next: 0, state: 'move', vel: new T.Vector3(), spin: new T.Vector3(), life: 0, slot: new T.Vector3() }; });
+  }
+  function step(dt, t) {
+    gates.forEach((g, i) => { if (!reduce) { g.inner.rotation.x += dt * (0.5 + i * 0.07); g.inner.rotation.y += dt * 0.31; g.outer.rotation.z += dt * 0.12; }
+      g.flash *= Math.exp(-dt * 2.6); g.m.emissive.copy(BASE).lerp(g.fc, Math.min(1, g.flash * 1.4)); g.m.emissiveIntensity = 0.5 + g.flash * 1.6;
+      g.disc.material.color.copy(g.m.emissive); g.disc.material.opacity = 0.03 + g.flash * 0.3; g.lamp.color.copy(g.m.emissive); g.lamp.intensity = 0.5 + g.flash * 2.5; });
+    let lead = 1e9;
+    blocks.forEach(b => {
+      if (b.state === 'move') { if (phase !== 'run') return; b.z -= 12 * dt;
+        while (b.next < 5 && b.z <= GZ[b.next]) { const g = gates[b.next];
+          if (b.it.gate === b.next) { b.state = 'fall'; const dir = Math.random() < 0.5 ? -1 : 1; b.vel.set(dir * (4 + Math.random() * 3), 5.5 + Math.random() * 2, -4); b.spin.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+            b.mesh.material.color.setHex(0xff5a47); b.mesh.material.emissive.setHex(0xff5a47); b.mesh.material.emissiveIntensity = 1.3; g.flash = 1; g.fc = RED; g.caught++; g.n.textContent = g.caught; resolve(b.it); break; }
+          if (g.flash < 0.3) { g.flash = 0.3; g.fc = OK; } b.next++; }
+        if (b.state === 'move') { b.mesh.position.z = b.z; lead = Math.min(lead, b.z);
+          if (b.z <= VZ + 2) { b.state = 'settle'; const i = arrived++; b.slot.set((i % 4 - 1.5) * 1.35, 0.33 + Math.floor(i / 12) * 0.7, VZ - (Math.floor(i / 4) % 3) * 1.9);
+            b.mesh.material.color.setHex(TINT[b.it.cat]); b.mesh.material.emissive.setHex(TINT[b.it.cat]); b.mesh.material.emissiveIntensity = b.it.cat === 'none' ? 0.15 : 0.8; if (b.it.cat === 'none') b.mesh.scale.setScalar(0.6); resolve(b.it); } } }
+      else if (b.state === 'fall') { b.life += dt; b.vel.y -= 15 * dt; b.mesh.position.addScaledVector(b.vel, dt); b.mesh.rotation.x += b.spin.x * dt; b.mesh.rotation.y += b.spin.y * dt; b.mesh.rotation.z += b.spin.z * dt;
+        b.mesh.material.opacity = Math.max(0, 1 - b.life / 2.2); if (b.life > 2.2) { b.state = 'gone'; b.mesh.visible = false; } }
+      else if (b.state === 'settle') b.mesh.position.lerp(b.slot, 1 - Math.exp(-dt * 5));
+    });
+    if (lead < 1e8) focusZ = Math.max(lead, VZ + 5);
+    if (phase === 'run') { wantPos.set(4.8, 4.4, focusZ + 11.5); wantLook.set(0, 0.8, focusZ - 7); }
+    else if (phase === 'done') { wantPos.set(8.5, 6.5, VZ + 15); wantLook.set(0, 1.2, VZ - 2); }
+    else { wantPos.set(10, 7.5, 16); wantLook.set(0, 0.5, -24); }
+    off.copy(wantPos).sub(wantLook).applyAxisAngle(UP, yaw + (phase === 'done' && !reduce ? Math.sin(t * 0.25) * 0.25 : 0)); off.y *= 1 + pitch; wantPos.copy(wantLook).add(off);
+    const k = 1 - Math.exp(-dt * 2.4); camPos.lerp(wantPos, k); camLook.lerp(wantLook, k); camera.position.copy(camPos); camera.lookAt(camLook);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    gates.forEach(g => { v.set(0, 6, g.z).project(camera); const d = camera.position.distanceTo(g.g.position), vis = v.z < 1 && d < 46 && d > 5 && Math.abs(v.x) < 1.05 && v.y < 0.98;
+      g.label.style.opacity = vis ? Math.min(1, (46 - d) / 12) : 0; if (vis) g.label.style.transform = 'translate(-50%,-100%) translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * h).toFixed(1) + 'px)'; });
+    renderer.render(scene, camera);
+  }
+  function fit() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 68 : 50; camera.updateProjectionMatrix(); }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas); else window.addEventListener('resize', fit); fit();
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.style.cursor = 'grabbing'; });
+  window.addEventListener('pointermove', e => { if (!drag) return; yaw = Math.max(-1.3, Math.min(1.3, yaw - (e.clientX - drag.x) * 0.006)); pitch = Math.max(-0.5, Math.min(0.8, pitch + (e.clientY - drag.y) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; });
+  ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { drag = null; canvas.style.cursor = 'grab'; }));
+  (function loop(ms) { const t = (ms || 0) / 1000, dt = Math.min(0.05, t - last || 0.016); last = t; step(dt, t); requestAnimationFrame(loop); })();
+  return { load };
+}
+
+let world = null; try { world = makeWorld(); } catch (e) { world = null; }
+if (!world) $('stage').hidden = true;
+$('run').onclick = () => { start(); $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); };
+$('sA').onclick = () => { $('report').value = SAMPLE_A; start(); };
+$('sB').onclick = () => { $('report').value = SAMPLE_B; start(); };
+$('snd').onclick = e => { sound = !sound; e.currentTarget.textContent = sound ? 'Sound on' : 'Sound off'; e.currentTarget.setAttribute('aria-pressed', sound); if (sound) blip(660, 0.12, 'sine', 0.1); };
+if (!$('report').value) $('report').value = SAMPLE_A;
+renderKit(); start();
+})();
+</script>
+
+</body>
+</html>

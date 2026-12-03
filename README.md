@@ -29,3 +29,5 @@ Exit codes are the same everywhere: 0 pass, 1 fail or no result, 2 bad usage.
 Run any tool with no arguments to read what it does and what it cannot do.
 
 Licence: Apache-2.0. See `LICENSE`.
+
+Try it in your browser: https://saivignesh-1177.github.io/receipts/
