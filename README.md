@@ -1,11 +1,13 @@
-# Receipts
+<p align="center">
+  <img src="docs/header.png" width="100%" alt="receipts: checks whether an AI agent's done points to proof, or is a guess, a boast or a leak. 9 single-file tools; 0 installs; 3 exit codes everywhere">
+</p>
 
-**Your AI says it's done. Ask for the receipts.**
+**Checks for anyone who lets an AI agent build their project and wants to know the work is real: which claims in the agent's report point to proof, which are guesses or boasts, and which leak a secret.** On the built-in boastful sample, 8 of 10 lines are voided, 1 cites proof and 1 secret is redacted.
 
-Checks for anyone who lets an AI build their project and wants to know the
-work is real. Nine small tools. Each one is a single Python file with no
-installs (Python 3.9+; `sound_check.py` also needs ffmpeg). Each one has a
-`--selftest`, and no result is ever counted as a pass.
+**Try it in your browser:** https://saivignesh-1177.github.io/receipts/ (runs on your device, nothing is sent)
+
+Nine small tools. Each one is a single Python file with no installs (Python 3.9+; `sound_check.py` also needs
+ffmpeg). Each one has a `--selftest`, and no result is ever counted as a pass.
 
 | Tool | What it answers |
 |---|---|
@@ -30,4 +32,3 @@ Run any tool with no arguments to read what it does and what it cannot do.
 
 Licence: Apache-2.0. See `LICENSE`.
 
-Try it in your browser: https://saivignesh-1177.github.io/receipts/

@@ -1,16 +1,17 @@
-/* Receipts. A thermal printer on a dark counter, in 3D: the paper feeds out and leans away from you,
+/* Receipts. A thermal printer on a dark counter, in 3D: the paper feeds out and leans slightly away from you,
    the stamp drops onto it from above. "Read it flat" (and reduced motion, and no 3D) lays it flat to read. */
 @font-face{font-family:"Plex Mono";src:url("fonts/ibm-plex-mono-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Plex Mono";src:url("fonts/ibm-plex-mono-500-normal.woff2") format("woff2");font-weight:500 700;font-display:swap}
 @font-face{font-family:"Plex Sans";src:url("fonts/ibm-plex-sans-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url("fonts/barlow-condensed-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("fonts/instrument-serif-400-normal.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("fonts/instrument-serif-400-italic.woff2") format("woff2");font-style:italic;font-display:swap}
 :root{
   color-scheme:dark;
-  --counter:#0d1017; --counter-2:#171b26; --seam:#2c3244; --ink:#eceef5; --dim:#969db5;
+  --counter:#050b18; --counter-2:#0a162c; --seam:#1d3558; --ink:#e8eef5; --dim:#8fa0b6;
   --paper:#f5f2e8; --paper-shade:#e4dfd0; --print:#22242c; --print-dim:#6c6e78;
-  --stamp-red:#c8312b; --stamp-green:#1f7a4d; --led:#59e39a; --hot:#ff6b5c;
-  --display:"Instrument Serif",Georgia,serif; --sans:"Plex Sans",system-ui,sans-serif;
+  --stamp-red:#c8312b; --stamp-green:#1f7a4d; --led:#3ddc97; --hot:#ff6b5c;
+  --display:"Instrument Serif",Georgia,serif; --head:"Barlow Condensed","Bahnschrift",sans-serif; --sans:"Plex Sans",system-ui,sans-serif;
   --mono:"Plex Mono",ui-monospace,Menlo,Consolas,monospace; --slip:"Plex Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
@@ -23,24 +24,25 @@ button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid va
   padding:14px max(16px,env(safe-area-inset-left,0px)) 14px max(16px,env(safe-area-inset-left,0px));pointer-events:none}
 .top>*{pointer-events:auto}
 .top p{margin:0;font:500 .72rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-button{font:600 .76rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;border-radius:2px;border:1px solid var(--seam);background:rgba(13,16,23,.7);color:var(--ink);cursor:pointer}
-button.main,#flat{background:var(--paper);color:var(--print);border-color:var(--paper)}
+button{font:500 .76rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;border-radius:3px;border:1px solid var(--seam);background:rgba(5,11,24,.7);color:var(--ink);cursor:pointer}
+button.main{background:var(--led);color:#04140c;border-color:var(--led)}
+#flat{background:transparent;color:var(--ink);border-color:var(--seam)}
 button:hover{border-color:var(--led)}
 
 /* The scene: words on the left, the printer on the right (stacked on phones). */
 .scene{min-height:100svh;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:2vw;padding:0 max(16px,4vw);
-  background:radial-gradient(70% 60% at 70% 75%,#252b3c 0%,#141824 45%,var(--counter) 100%)}
+  background:radial-gradient(70% 60% at 72% 70%,#0e2244 0%,#08142b 45%,var(--counter) 100%)}
 .copy{padding-top:70px}
-h1{font:400 clamp(3rem,7.4vw,7.2rem)/.9 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
-h1 em{display:block;color:var(--paper);font-style:italic}
-h1 em::after{content:"";display:block;height:.09em;width:62%;margin-top:.12em;background:var(--stamp-red)}
+h1{font:600 clamp(3rem,6.6vw,6.4rem)/.92 var(--head);letter-spacing:.005em;margin:0;text-wrap:balance}
+h1 em{display:block;color:var(--led);font-style:normal}
+h1 em::after{content:"";display:block;height:3px;width:38%;margin-top:.22em;background:var(--led)}
 .lede{max-width:34rem;color:var(--dim);font-size:1.08rem;margin:1.4rem 0}
 .cta{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font:500 .74rem/1.4 var(--mono);letter-spacing:.08em;color:var(--dim)}
 .cta a{text-transform:uppercase;letter-spacing:.14em;font-weight:600}
 .counter{position:relative;height:min(92svh,900px);perspective:1100px;perspective-origin:50% 30%;overflow:hidden;
   -webkit-mask-image:linear-gradient(transparent 0,#000 16%);mask-image:linear-gradient(transparent 0,#000 16%)}
 .nojs{position:absolute;left:10%;right:10%;bottom:40%;text-align:center;color:var(--dim);font-family:var(--mono)}
-.rig{--ry:0deg;--tilt:52deg;position:absolute;left:50%;bottom:4%;width:min(440px,88%);transform-style:preserve-3d;
+.rig{--ry:0deg;--tilt:22deg;position:absolute;left:50%;bottom:4%;width:min(440px,88%);transform-style:preserve-3d;
   transform:translateX(-50%) rotateY(var(--ry));transition:transform .4s ease-out}
 
 /* The paper: anchored at the slot, so every new line pushes the receipt further out and away. */
@@ -57,7 +59,7 @@ h1 em::after{content:"";display:block;height:.09em;width:62%;margin-top:.12em;ba
 .busy .roll{animation:turn .9s linear infinite}
 @keyframes turn{to{transform:rotateX(-360deg)}}
 .printer{position:absolute;left:0;right:0;bottom:0;height:118px;border-radius:16px 16px 4px 4px;transform:translateZ(40px);
-  background:linear-gradient(#3b4154 0%,#272c3b 18%,#1a1e29 65%,#10131a 100%);box-shadow:0 -1px 0 #5c637b inset,0 30px 60px rgba(0,0,0,.6)}
+  background:linear-gradient(#243756 0%,#17253f 18%,#0d172b 65%,#070e1c 100%);box-shadow:0 -1px 0 #3b5680 inset,0 30px 60px rgba(0,0,0,.6)}
 .printer .slot{position:absolute;left:6%;right:6%;top:12px;height:8px;border-radius:4px;background:#04050a;box-shadow:0 1px 0 #4a5067}
 .printer .plate{position:absolute;left:9%;bottom:26px;font:500 .66rem/1 var(--mono);letter-spacing:.26em;color:#7d859e;text-transform:uppercase}
 .printer .plate b{color:#c9cee0}
@@ -98,7 +100,7 @@ textarea{width:100%;min-height:170px;resize:vertical;font:400 .85rem/1.55 var(--
 .tools li::before{content:counter(t,decimal-leading-zero);color:var(--print-dim);grid-row:span 3}
 .tools b{font-weight:700}
 .tools span{font-size:12.5px;color:var(--print-dim)}
-.tools em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--stamp-red)}
+.tools em{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--stamp-green)}
 .list .r-foot a{color:var(--print)}
 footer{max-width:66ch;margin:0 auto;padding:10px 16px 60px;color:var(--dim);font-size:.9rem}
 
@@ -109,7 +111,7 @@ footer{max-width:66ch;margin:0 auto;padding:10px 16px 60px;color:var(--dim);font
   .slip,.roll{left:2%;right:2%}
   .copy{padding-top:0}
   .counter{height:74svh}
-  .rig{--tilt:48deg}
+  .rig{--tilt:18deg}
 }
 @media (prefers-reduced-motion:reduce){.rig,.slip{transition:none}.stamp.drop,.busy .roll,.busy .printer .led{animation:none}}
 

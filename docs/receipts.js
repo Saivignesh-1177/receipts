@@ -131,7 +131,7 @@ flatBtn.onclick = () => setFlat(!flat);
 if (can3d && !reduce && matchMedia('(pointer: fine)').matches) counter.addEventListener('pointermove', e => {
   const r = counter.getBoundingClientRect();
   rig.style.setProperty('--ry', ((e.clientX - r.left) / r.width - 0.5) * 16 + 'deg');
-  rig.style.setProperty('--tilt', 52 + ((e.clientY - r.top) / r.height - 0.5) * 10 + 'deg');
+  rig.style.setProperty('--tilt', 22 + ((e.clientY - r.top) / r.height - 0.5) * 10 + 'deg');
 });
 print(false);
 })();
