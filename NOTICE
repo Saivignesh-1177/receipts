@@ -1,0 +1,13 @@
+receipts
+Copyright 2026 the receipts authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party fonts
+
+The fonts in docs/fonts are licensed under the SIL Open Font License 1.1; the full
+licence texts are in the same folder:
+
+- Barlow Condensed (docs/fonts/OFL-BarlowCondensed.txt)
+- IBM Plex Mono and IBM Plex Sans (docs/fonts/OFL-IBMPlex.txt)
+- Instrument Serif (docs/fonts/OFL-InstrumentSerif.txt)
